@@ -214,7 +214,7 @@ async function startSense() {
   const useFeed = !sim && S.demoAuto && !(await cameraPresent());
   S.feed = useFeed ? new FaceFeed(preview) : null;
   $('sensor-title').textContent = sim ? 'Simulated face, not a camera' : useFeed ? 'SmartSpectra, recorded face' : 'What the camera sees';
-  $('sensor-note').textContent = sim ? 'Move it with these buttons.' : useFeed ? 'No webcam here. Spectra is reading this face as she looks at the screen and turns toward Maya.' : 'Only these points. No picture is kept.';
+  $('sensor-note').textContent = sim ? 'Move it with these buttons.' : useFeed ? 'No webcam here. Spectra is reading this face video.' : 'Only these points. No picture is kept.';
   $('sim').hidden = !sim;
   if (sim) {
     S.sense = new SimulatedSense(hooks);
@@ -323,9 +323,8 @@ function simButtons() {
 }
 function setPose(pose) {
   if (!S?.sense?.set) return;
-  const done = S.sense.set(pose);
+  S.sense.set(pose);
   [...$('sim').children].forEach((b, i) => { if (i < 5) b.ariaPressed = String(Object.keys(POSE_NAMES)[i] === pose); });
-  return done;
 }
 
 // ================= camera check =================
@@ -513,15 +512,15 @@ async function runDemoReady() {
       senseFailed('SmartSpectra did not see a face.');
       return;
     }
-    await setPose('captions');
-    await sleep(camera ? 900 : 700);
+    setPose('captions');
+    await sleep(camera ? 1400 : 700);
     if (S !== me) return;
     const watch = await collect(camera ? 4200 : 2800);
-    await setPose('side');
-    await sleep(camera ? 500 : 700);
+    setPose('side');
+    await sleep(camera ? 1600 : 700);
     if (S !== me) return;
     const side = await collect(camera ? 4200 : 2800);
-    await setPose('captions');
+    setPose('captions');
     await signalBack();
     if (S !== me) return;
     if (watch.got.length < MIN_SAMPLES) {
