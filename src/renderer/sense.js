@@ -20,55 +20,119 @@ const ERRORS = {
 };
 export const errorText = (code, message) => ERRORS[code] || `The camera stopped working${message ? ` (${message})` : ''}.`;
 
-// A looping face video, used when this computer has no webcam.
+// A face video, used when this computer has no webcam.
 // The picture is drawn onto a canvas so SmartSpectra keeps seeing frames
-// while the clip switches between looking at the screen and looking aside.
+// while she looks at the screen, turns toward Maya, holds that look, and turns back.
+const HOLDS = { captions: 'camera/face-screen.mp4', side: 'camera/face-side.mp4' };
+const TURNS = { 'captions>side': 'camera/face-to-side.mp4', 'side>captions': 'camera/face-to-screen.mp4' };
+
 export class FaceFeed {
   constructor(preview) {
     this.preview = preview;
     this.video = document.createElement('video');
     this.video.muted = true;
-    this.video.loop = true;
     this.video.playsInline = true;
+    this.video.preload = 'auto';
     this.canvas = document.createElement('canvas');
     this.canvas.width = 960;
     this.canvas.height = 720;
     this.ctx = this.canvas.getContext('2d');
-    this.pose = 'captions';
+    this.prev = document.createElement('canvas');
+    this.prev.width = 960;
+    this.prev.height = 720;
+    this.prevCtx = this.prev.getContext('2d');
+    this.pose = null;
+    this.gen = 0;
+    this.fade = 0;
+    this.painted = false;
+    this.looping = false;
     this.running = false;
+    this.ready = Promise.resolve();
+    this.video.addEventListener('ended', () => this.replayHold());
   }
-  clip(pose) { return pose === 'side' ? 'camera/face-side.mp4' : 'camera/face-screen.mp4'; }
-  async set(pose) {
-    const src = this.clip(pose);
-    if (this.pose === pose && this.video.getAttribute('src') === src && !this.video.paused) return;
-    if (this.video.getAttribute('src') !== src) {
-      this.video.src = src;
-      await this.video.play();
-    } else if (this.video.paused) await this.video.play();
+  replayHold() {
+    if (!this.running || !this.looping || this.holdGen !== this.gen) return;
+    this.snapshot();
+    this.video.currentTime = 0;
+    this.video.play().catch(() => {});
+  }
+  snapshot() {
+    if (!this.painted) return;
+    this.prevCtx.drawImage(this.canvas, 0, 0);
+    this.fade = 1;
+  }
+  set(pose) {
+    pose = pose === 'side' ? 'side' : 'captions';
+    if (this.pose === pose) return this.ready;
+    const from = this.pose;
     this.pose = pose;
-    if (this.preview && this.preview.getAttribute('src') !== src) {
-      this.preview.srcObject = null;
-      this.preview.src = src;
-      this.preview.loop = true;
-      this.preview.muted = true;
-      await this.preview.play().catch(() => {});
+    const gen = ++this.gen;
+    this.ready = this.run(pose, from, gen);
+    return this.ready;
+  }
+  async run(pose, from, gen) {
+    const turn = from && TURNS[`${from}>${pose}`];
+    if (turn) {
+      await this.play(turn, false, gen);
+      if (gen !== this.gen) return;
     }
+    await this.play(HOLDS[pose], true, gen);
+  }
+  async play(src, loop, gen) {
+    this.looping = false;
+    this.snapshot();
+    this.video.src = src;
+    try { await this.video.play(); } catch { return; }
+    if (gen !== this.gen) return;
+    this.looping = loop;
+    this.holdGen = gen;
+    if (!loop) await this.until(() => this.video.ended, gen);
+  }
+  until(done, gen) {
+    return new Promise((resolve) => {
+      const tick = () => {
+        if (!this.running || gen !== this.gen || done()) resolve();
+        else this.wait = setTimeout(tick, 30);
+      };
+      tick();
+    });
   }
   draw() {
     if (!this.running) return;
-    if (this.video.readyState >= 2) this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+    if (this.video.readyState >= 2) {
+      if (this.fade > 0) {
+        this.ctx.drawImage(this.prev, 0, 0);
+        this.ctx.globalAlpha = 1 - this.fade;
+        this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.globalAlpha = 1;
+        this.fade = Math.max(0, this.fade - 0.16);
+      } else {
+        this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+      }
+      this.painted = true;
+    }
     this.frame = setTimeout(() => this.draw(), 33);
   }
   async start() {
     this.running = true;
-    await this.set('captions');
     this.draw();
+    await this.set('captions');
+    const t0 = Date.now();
+    while (!this.painted && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 30));
     this.stream = this.canvas.captureStream(30);
+    if (this.preview) {
+      this.preview.srcObject = this.stream;
+      this.preview.muted = true;
+      await this.preview.play().catch(() => {});
+    }
     return this.stream;
   }
   stop() {
     this.running = false;
+    this.gen += 1;
+    this.looping = false;
     clearTimeout(this.frame);
+    clearTimeout(this.wait);
     this.video.pause();
     this.stream?.getTracks().forEach((t) => t.stop());
     if (this.preview) { this.preview.pause(); this.preview.removeAttribute('src'); this.preview.srcObject = null; }
