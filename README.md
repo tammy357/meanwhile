@@ -28,13 +28,13 @@ Without a key: choose **Practice chat** and **Simulated face**. Follow the short
 
 The quickest look: press **Show me how** on the first screen. It needs no camera and no key.
 
-To hear a full conversation with two voices, press **Watch the demo**. A pretend face looks at the screen, then turns toward Maya, the same way a person would. The captions hold her question until the face looks back. `npm run demo` starts that same demo on its own.
+To hear a full conversation with two women's voices talking to each other, press **Watch the demo**. If a SmartSpectra key is in `.env`, the demo starts the camera path at once. On a computer with no webcam, Spectra reads a short face video: looking at the screen, then turned toward Maya. The captions hold her question until the face looks back. `npm run demo` starts that same demo on its own. Without a key, the demo uses the pretend face.
 
 What went wrong in the recorded demo is written down in `docs/demo-notes.md`.
 
 The demo videos, with sound, are in `demo/`:
 
-- `meanwhile-chat-demo.mp4` — the conversation, with the pretend head turning
+- `meanwhile-chat-demo.mp4` — the conversation, with SmartSpectra watching the face
 - `meanwhile-voiceover.mp4` — the spoken walkthrough
 - `meanwhile-demo.mp4` — both, one after the other
 
@@ -121,4 +121,4 @@ Marking your place in live captions is not a new idea. Lasecki, Kushalnagar and 
 
 ## Credits
 
-Code: MIT. Practice talk, practice chat and drawings: original, CC0. Face model for the simulated face: MediaPipe canonical face model, Google, Apache 2.0. Speech recognition: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), Apache 2.0, with the [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR) community models, CC BY-SA, for English, Spanish, German and French, and [a multi-dataset Mandarin model](https://huggingface.co/yuekai/icefall-asr-multi-zh-hans-zipformer-large) by its authors. All are downloaded separately and keep their own licences. Typeface: Lexend, SIL Open Font License 1.1. SmartSpectra SDK: Presage Technologies, under its own licence.
+Code: MIT. Practice talk, practice chat and drawings: original, CC0. Face model for the simulated face: MediaPipe canonical face model, Google, Apache 2.0. Demo face clips: a Pexels video of a woman turning toward the camera, used only because the recording machine has no webcam. Speech recognition: [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), Apache 2.0, with the [Kroko ASR](https://huggingface.co/Banafo/Kroko-ASR) community models, CC BY-SA, for English, Spanish, German and French, and [a multi-dataset Mandarin model](https://huggingface.co/yuekai/icefall-asr-multi-zh-hans-zipformer-large) by its authors. All are downloaded separately and keep their own licences. Typeface: Lexend, SIL Open Font License 1.1. SmartSpectra SDK: Presage Technologies, under its own licence.

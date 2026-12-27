@@ -130,7 +130,9 @@ legend { float: left; width: 100%; font-weight: 600; font-size: 21px; padding: 0
 .sam .table { fill: #8a5a3c; } .sam .mug { fill: #ffc63d; } .sam .handle { fill: none; stroke: #ffc63d; stroke-width: 9; }
 .stage[data-talking] .smile { opacity: 0; } .stage[data-talking] .talking { opacity: 1; }
 .sensor { flex: none; display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
-.sensor canvas { width: 40%; max-width: 200px; aspect-ratio: 4 / 3; background: #0b2226; border-radius: 14px; flex: none; }
+.sensor .view { width: 42%; max-width: 240px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+.sensor video, .sensor canvas { width: 100%; aspect-ratio: 4 / 3; background: #0b2226; border-radius: 14px; object-fit: cover; }
+.sensor video[hidden], .sensor canvas[hidden] { display: none; }
 .readout { flex: 1; min-width: 0; font-size: 14px; } .readout p { color: var(--soft); }
 .readout dl { margin-top: 6px; } .readout dl div { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .readout dd { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
@@ -227,7 +229,7 @@ dialog .actions { margin-top: 20px; }
 .keys div { display: flex; gap: 14px; padding: 5px 0; } .keys dt { width: 90px; flex: none; }
 
 @media (max-width: 900px) {
-  .sensor canvas { width: 34%; } .cols, .setup, .how, .hero { grid-template-columns: 1fr; } .hero { gap: 22px; } .lead { font-size: 40px; }
+  .sensor .view { width: 34%; } .cols, .setup, .how, .hero { grid-template-columns: 1fr; } .hero { gap: 22px; } .lead { font-size: 40px; }
   .intro .bubble { margin-bottom: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {

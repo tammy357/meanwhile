@@ -20,15 +20,84 @@ const ERRORS = {
 };
 export const errorText = (code, message) => ERRORS[code] || `The camera stopped working${message ? ` (${message})` : ''}.`;
 
+// A looping face video, used when this computer has no webcam.
+// The picture is drawn onto a canvas so SmartSpectra keeps seeing frames
+// while the clip switches between looking at the screen and looking aside.
+export class FaceFeed {
+  constructor(preview) {
+    this.preview = preview;
+    this.video = document.createElement('video');
+    this.video.muted = true;
+    this.video.loop = true;
+    this.video.playsInline = true;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 960;
+    this.canvas.height = 720;
+    this.ctx = this.canvas.getContext('2d');
+    this.pose = 'captions';
+    this.running = false;
+  }
+  clip(pose) { return pose === 'side' ? 'camera/face-side.mp4' : 'camera/face-screen.mp4'; }
+  async set(pose) {
+    const src = this.clip(pose);
+    if (this.pose === pose && this.video.getAttribute('src') === src && !this.video.paused) return;
+    if (this.video.getAttribute('src') !== src) {
+      this.video.src = src;
+      await this.video.play();
+    } else if (this.video.paused) await this.video.play();
+    this.pose = pose;
+    if (this.preview && this.preview.getAttribute('src') !== src) {
+      this.preview.srcObject = null;
+      this.preview.src = src;
+      this.preview.loop = true;
+      this.preview.muted = true;
+      await this.preview.play().catch(() => {});
+    }
+  }
+  draw() {
+    if (!this.running) return;
+    if (this.video.readyState >= 2) this.ctx.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
+    this.frame = setTimeout(() => this.draw(), 33);
+  }
+  async start() {
+    this.running = true;
+    await this.set('captions');
+    this.draw();
+    this.stream = this.canvas.captureStream(30);
+    return this.stream;
+  }
+  stop() {
+    this.running = false;
+    clearTimeout(this.frame);
+    this.video.pause();
+    this.stream?.getTracks().forEach((t) => t.stop());
+    if (this.preview) { this.preview.pause(); this.preview.removeAttribute('src'); this.preview.srcObject = null; }
+  }
+}
+
+export async function cameraPresent() {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.some((d) => d.kind === 'videoinput');
+  } catch { return false; }
+}
+
 export class CameraSense {
-  constructor({ apiKey, onFrame, onCode, onError }) {
+  constructor({ apiKey, onFrame, onCode, onError, stream, preview }) {
     this.simulated = false;
+    this.preview = preview;
     const sdk = this.sdk = new SmartSpectraSDK({
       apiKey,
       // Face signals only. Pulse, HRV and breathing are deliberately not requested.
       requestedMetrics: [...faceMetrics],
       enableTelemetry: false,
       enableAccumulatedOutput: false,
+    });
+    if (stream) sdk.useMediaStream(stream);
+    sdk.on('streamAvailable', (live) => {
+      if (!preview) return;
+      preview.srcObject = live;
+      preview.play().catch(() => {});
     });
     const now = { talking: false, smile: 0 };
     sdk.on('metrics', (buf) => {
@@ -46,6 +115,7 @@ export class CameraSense {
   async stop() {
     try { await this.sdk.stop(); } catch { /* already stopped */ }
     this.sdk.destroy();
+    if (this.preview) { this.preview.pause(); this.preview.srcObject = null; }
   }
 }
 

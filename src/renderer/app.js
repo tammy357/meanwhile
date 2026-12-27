@@ -6,7 +6,7 @@ import { chatPlan, scoreTrials, shuffledTrials, trialsMarkdown, TRIAL_PLAN } fro
 import { TALK } from '../core/talk.js';
 import { CHAT } from '../core/chat.js';
 import { DEMO_CHAT, planDemo } from '../core/demo-chat.js';
-import { CameraSense, CODE_HINTS, SimulatedSense } from './sense.js';
+import { CameraSense, CODE_HINTS, SimulatedSense, FaceFeed, cameraPresent } from './sense.js';
 import { CaptionedVideo, LiveMicrophone, PracticeTalk } from './sources.js';
 import { slideMarkup } from './slides.js';
 import { samMarkup } from './sam.js';
@@ -53,8 +53,20 @@ const voiceOk = () => settings.voice && S?.kind !== 'mic';
 document.querySelector('.intro .who').innerHTML = pip('hello');
 $('coach').firstChild.innerHTML = pip('try');
 $('b-show').onclick = async () => { await open('chat-practice', 'keyboard', null); S.demo = true; };
-$('b-demo').onclick = () => open('chat-demo', 'simulated', null);
+$('b-demo').onclick = async () => {
+  info = await window.desktop.info();
+  apiKey = info.apiKey || apiKey;
+  // The key stays in the local .env file. The demo starts SmartSpectra with it.
+  if (apiKey) return open('chat-demo', 'camera', null);
+  return open('chat-demo', 'simulated', null);
+};
 if (window.desktop.demo) setTimeout(() => $('b-demo').click(), 900);
+window.desktop.info().then((got) => {
+  info = got;
+  apiKey = got.apiKey || '';
+  const note = document.querySelector('.hero .actions span');
+  if (note) note.textContent = apiKey ? 'Two voices. SmartSpectra watches the face.' : 'Voices, a pretend head, no camera.';
+});
 
 let S = null; // the running session
 // In a conversation, the other person has a name, or is simply "they".
@@ -195,13 +207,31 @@ async function open(choice, sensor, files) {
 async function startSense() {
   const me = S, hooks = { onFrame: (f) => S === me && frame(f), onCode: (c) => S === me && code(c), onError: (t) => S === me && senseFailed(t) };
   const sim = S.sensor === 'simulated';
-  $('sensor-title').textContent = sim ? 'Simulated face, not a camera' : 'What the camera sees';
-  $('sensor-note').textContent = sim ? 'Move it with these buttons.' : 'Only these points. No picture is kept.';
+  const preview = $('preview');
+  preview.hidden = sim;
+  $('face').hidden = false;
+  // No webcam on this machine: the demo feeds SmartSpectra a recorded face.
+  const useFeed = !sim && S.demoAuto && !(await cameraPresent());
+  S.feed = useFeed ? new FaceFeed(preview) : null;
+  $('sensor-title').textContent = sim ? 'Simulated face, not a camera' : useFeed ? 'SmartSpectra, recorded face' : 'What the camera sees';
+  $('sensor-note').textContent = sim ? 'Move it with these buttons.' : useFeed ? 'No webcam here. Spectra is reading this face video.' : 'Only these points. No picture is kept.';
   $('sim').hidden = !sim;
-  S.sense = sim ? new SimulatedSense(hooks) : new CameraSense({ apiKey, ...hooks });
-  if (sim) simButtons();
+  if (sim) {
+    S.sense = new SimulatedSense(hooks);
+    simButtons();
+  } else {
+    if (!apiKey) {
+      S.sense = { simulated: false, stop: async () => {} };
+      senseFailed('SmartSpectra needs an API key.');
+      return;
+    }
+    let stream = null;
+    if (S.feed) stream = await S.feed.start();
+    S.sense = new CameraSense({ apiKey, stream, preview: S.feed ? null : preview, ...hooks });
+    if (S.feed) S.sense.set = (pose) => S.feed.set(pose);
+  }
   $('check').hidden = false;
-  $('check').replaceChildren(el('h2', { textContent: 'Starting the camera' }), el('p', { textContent: 'The first time can take up to a minute, while SmartSpectra fetches its models.' }), skipButton());
+  $('check').replaceChildren(el('h2', { textContent: sim ? 'Starting the pretend face' : 'Starting SmartSpectra' }), el('p', { textContent: sim ? 'The dots will look at the screen, then turn toward Maya.' : 'The first time can take up to a minute, while SmartSpectra fetches its models.' }), skipButton());
   try { await S.sense.start(); } catch (e) { if (S === me && S.sense) senseFailed(e?.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in your system privacy settings.' : e?.message || 'The camera could not start.'); return; }
   if (S === me && S.sense) { if (S.demoAuto) await runDemoReady(); else cameraCheck(); }
 }
@@ -217,6 +247,8 @@ async function stopCamera(message = 'Camera off. Press Space when you look away 
   if (!S?.sense) return;
   const s = S.sense, me = S;
   S.sense = null; S.tracker = null; S.unsure = false; S.listeners.clear(); S.stopCheck?.();
+  S.feed?.stop(); S.feed = null;
+  $('preview').hidden = true; $('preview').srcObject = null;
   $('signal').classList.remove('on'); $('check').hidden = true; $('b-camera').hidden = true; $('sensor').hidden = true;
   S.sensor = 'keyboard'; arrange(); status();
   if (me.running) banner(message, 'camera');
@@ -241,6 +273,7 @@ function frame({ points, talking, smile }) {
   if (!points) return;
   S.rate.push(t); while (S.rate[0] < t - 1000) S.rate.shift();
   S.points = points;
+  if (S.demoAuto && !S.sawFace) { S.sawFace = true; window.desktop.mark?.('face'); }
   const f = featuresFrom(points);
   if (!f) return;
   S.listeners.forEach((fn) => fn({ features: f, code: S.code }));
@@ -289,7 +322,7 @@ function simButtons() {
   el('button', { type: 'button', textContent: 'Talk', ariaPressed: 'false', onclick: (e) => { S.sense.talking = !S.sense.talking; e.target.ariaPressed = String(S.sense.talking); } }));
 }
 function setPose(pose) {
-  if (!S?.sense?.simulated) return;
+  if (!S?.sense?.set) return;
   S.sense.set(pose);
   [...$('sim').children].forEach((b, i) => { if (i < 5) b.ariaPressed = String(Object.keys(POSE_NAMES)[i] === pose); });
 }
@@ -460,22 +493,40 @@ async function runTrials() {
 }
 
 // ================= running =================
+async function waitForFace(ms) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (S?.points) return true;
+    await sleep(120);
+  }
+  return false;
+}
+
 async function runDemoReady() {
   const me = S;
   try {
-    step(el('h2', { textContent: 'Demo: a pretend face' }), el('p', { textContent: 'This is not a camera. The dots will look at the screen, then turn toward Maya, the way a person would.' }));
+    const camera = !S.sense.simulated;
+    step(el('h2', { textContent: camera ? 'Demo: SmartSpectra is watching' : 'Demo: a pretend face' }), el('p', { textContent: camera ? 'SmartSpectra is reading the face. It will look at the screen, then turn toward Maya.' : 'This is not a camera. The dots will look at the screen, then turn toward Maya, the way a person would.' }));
     window.desktop.mark?.('check');
+    if (camera && !(await waitForFace(75000))) {
+      senseFailed('SmartSpectra did not see a face.');
+      return;
+    }
     setPose('captions');
-    await sleep(700);
+    await sleep(camera ? 1400 : 700);
     if (S !== me) return;
-    const watch = await collect(2800);
+    const watch = await collect(camera ? 4200 : 2800);
     setPose('side');
-    await sleep(700);
+    await sleep(camera ? 1600 : 700);
     if (S !== me) return;
-    const side = await collect(2800);
+    const side = await collect(camera ? 4200 : 2800);
     setPose('captions');
     await signalBack();
     if (S !== me) return;
+    if (watch.got.length < MIN_SAMPLES) {
+      senseFailed('SmartSpectra did not get enough readings of the face looking at the screen.');
+      return;
+    }
     S.cal = calibrate({ watch: watch.got, side: side.got, watchCodes: watch.codes });
     S.tracker = new LookAwayTracker(S.cal); S.tracker.setCode(S.code);
     $('check').hidden = true;
@@ -709,9 +760,9 @@ function loop() {
     const t = performance.now();
     S.source?.tick();
     if (S.chat && S.kind === 'practice') { const l = S.keeper.current(); $('stage').toggleAttribute('data-talking', !!l && !l.own && l.end === null); }
-    if (S.demoAuto && S.sense?.simulated && S.running && S.source) {
+    if (S.demoAuto && S.sense?.set && S.running && S.source) {
       setPose(S.source.look === 'them' ? 'side' : 'captions');
-      S.sense.talking = !!S.source.youTalking;
+      if (S.sense.simulated) S.sense.talking = !!S.source.youTalking;
     }
     if (S.tracker) act(S.tracker.check(t));
     manualWatch(t);

@@ -10,6 +10,7 @@ export async function buildApp() {
   await build({ entryPoints: [join(root, 'src/main/preload.cjs')], outfile: join(out, 'preload.cjs'), bundle: true, format: 'cjs', platform: 'node', external: ['electron'], logLevel: 'warning' });
   for (const f of ['index.html', 'style.css', 'mic-worklet.js']) cpSync(join(root, 'src/renderer', f), join(out, f));
   cpSync(join(root, 'src/renderer/audio'), join(out, 'audio'), { recursive: true });
+  cpSync(join(root, 'src/renderer/camera'), join(out, 'camera'), { recursive: true });
   const fonts = join(root, 'node_modules/@fontsource/lexend/files');
   for (const w of ['400', '600', '700']) cpSync(join(fonts, `lexend-latin-${w}-normal.woff2`), join(out, `font-${w}.woff2`));
 }

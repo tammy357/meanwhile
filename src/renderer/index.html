@@ -16,7 +16,7 @@
     <div>
       <p class="lead">Look at the person, not the captions.</p>
       <p class="sub">Your eyes can only be in one place. Look at who you're talking to, and Meanwhile holds on to their words until you look back.</p>
-      <div class="actions"><button type="button" id="b-show" class="primary">Show me how</button><button type="button" id="b-demo">Watch the demo</button><span>Voices, a pretend head, no camera.</span></div>
+      <div class="actions"><button type="button" id="b-show" class="primary">Show me how</button><button type="button" id="b-demo">Watch the demo</button><span>Two voices. With a key, SmartSpectra watches the face.</span></div>
     </div>
     <div class="talk intro">
       <div class="who"></div>
@@ -75,7 +75,10 @@
     <div class="side">
       <section id="stage" class="panel stage" aria-label="Talk"></section>
       <section id="sensor" class="panel sensor" aria-label="What the camera sees">
-        <canvas id="face" width="320" height="240" aria-hidden="true"></canvas>
+        <div class="view">
+          <video id="preview" muted playsinline hidden></video>
+          <canvas id="face" width="320" height="240" aria-hidden="true"></canvas>
+        </div>
         <div class="readout">
           <h2 id="sensor-title">What the camera sees</h2>
           <p id="sensor-note">Only these points. No picture is kept.</p>

@@ -72,7 +72,7 @@ async function recordChat() {
   const rec = spawn('ffmpeg', ['-y', '-f', 'x11grab', '-framerate', '25', '-video_size', `${even(width)}x${even(height)}`, '-i', `${display}+${x},${y}`, '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', raw], { stdio: ['ignore', 'ignore', 'pipe'] });
   const recStart = Date.now();
 
-  const deadline = Date.now() + 90000;
+  const deadline = Date.now() + 180000;
   while (!marks.done && Date.now() < deadline) await sleep(200);
   await sleep(1800);
   rec.kill('SIGINT');

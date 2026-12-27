@@ -7,14 +7,14 @@ export const DEMO_CHAT = {
   who: 'Maya',
   demo: true,
   paragraphs: [
-    { text: 'Hello! It is lovely to see you. How was your journey?', look: 'screen', audio: 'them-1.mp3', duration: 6672, pause: 700 },
-    { you: true, text: 'It was fine, thank you. I like your jumper.', look: 'screen', audio: 'you-1.mp3', duration: 5088, pause: 900 },
-    { text: 'Thank you. I wanted to tell you, I have started a new painting class.', look: 'them', audio: 'them-2.mp3', duration: 6840, pause: 500 },
-    { text: 'It is on Tuesday evenings, and last week we painted a lighthouse.', look: 'them', audio: 'them-3.mp3', duration: 5520, pause: 500 },
-    { text: 'Would you like to come with me next week?', look: 'them', audio: 'them-4.mp3', duration: 3240, pause: 0 },
+    { text: "Hello! It's lovely to see you. How was your journey?", look: 'screen', audio: 'them-1.mp3', duration: 2795, pause: 800 },
+    { you: true, text: 'It was fine, thank you. I like your jumper.', look: 'screen', audio: 'you-1.mp3', duration: 2482, pause: 900 },
+    { text: "Thank you. I wanted to tell you, I've started a new painting class.", look: 'them', audio: 'them-2.mp3', duration: 3605, pause: 550 },
+    { text: "It's on Tuesday evenings, and last week we painted a lighthouse.", look: 'them', audio: 'them-3.mp3', duration: 3553, pause: 550 },
+    { text: 'Would you like to come with me next week?', look: 'them', audio: 'them-4.mp3', duration: 2011, pause: 0 },
     { look: 'them', pause: 3000 },
     { look: 'screen', pause: 5000 },
-    { you: true, text: 'Yes, I would love to come.', look: 'screen', audio: 'you-2.mp3', duration: 3000, pause: 1400 },
+    { you: true, text: 'Yes, I would love to come.', look: 'screen', audio: 'you-2.mp3', duration: 1567, pause: 1400 },
   ],
 };
 
