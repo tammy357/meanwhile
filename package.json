@@ -1,0 +1,28 @@
+{
+  "name": "meanwhile-captions",
+  "version": "1.0.0",
+  "dependencies": {
+    "@fontsource/lexend": "^5.3.1",
+    "@smartspectra/node-sdk": "^3.5.0",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "sherpa-onnx-node": "^2.0.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "type": "module",
+  "main": "src/main/main.cjs",
+  "description": "Look at the person, not the captions. Live captions that hold on to the words until you look back.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "demo": "node scripts/start.mjs --demo",
+    "test": "node --test test/*.test.mjs",
+    "get-model": "node scripts/get-model.mjs"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  }
+}

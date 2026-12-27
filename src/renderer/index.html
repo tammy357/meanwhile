@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Meanwhile</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="signal" aria-hidden="true">Look back</div>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<main id="home" class="screen">
+  <h1 class="mark">Meanwhile</h1>
+  <div class="hero">
+    <div>
+      <p class="lead">Look at the person, not the captions.</p>
+      <p class="sub">Your eyes can only be in one place. Look at who you're talking to, and Meanwhile holds on to their words until you look back.</p>
+      <div class="actions"><button type="button" id="b-show" class="primary">Show me how</button><button type="button" id="b-demo">Watch the demo</button><span>Voices, a pretend head, no camera.</span></div>
+    </div>
+    <div class="talk intro">
+      <div class="who"></div>
+      <div class="bubble"><p>Hello, I'm Pip. When you look back, I'll show you what was said, and any question you were asked.</p></div>
+    </div>
+  </div>
+  <div class="sizes" role="group" aria-labelledby="size-h">
+    <b id="size-h">Text size</b>
+    <button type="button" data-size="normal">Normal</button><button type="button" data-size="large">Large</button><button type="button" data-size="huge">Very large</button>
+    <b class="gap">Read instructions aloud</b><button type="button" id="b-voice" aria-pressed="false">Off</button>
+  </div>
+  <h2 class="ready">Ready to use it? Choose one from each box.</h2>
+  <form id="setup" class="setup">
+    <fieldset>
+      <legend>What are you doing?</legend>
+      <h3 class="group">Talking with someone</h3>
+      <label class="pick"><input type="radio" name="source" value="chat-practice" checked><span><b>Practice chat</b>Sam comes round for tea. A script, so there is nothing to set up.</span></label>
+      <label class="pick"><input type="radio" name="source" value="chat"><span><b>Real conversation</b>Uses the microphone. Your words go on the right, theirs on the left.</span></label>
+      <div id="person" class="files" hidden><label>Who are you talking to? <input type="text" id="who" maxlength="18" autocomplete="off" spellcheck="false" placeholder="A name, if you like"></label></div>
+      <h3 class="group">Following a talk</h3>
+      <label class="pick"><input type="radio" name="source" value="practice"><span><b>Practice talk</b>A three-minute talk with live captions. Nothing to set up.</span></label>
+      <label class="pick"><input type="radio" name="source" value="mic"><span><b>Live microphone</b>Captions for the room you are in, made on this computer.</span></label>
+      <div id="language" class="files" hidden>
+        <label>Language being spoken <select id="lang"></select></label>
+        <div id="lang-get"><button type="button" id="b-lang"></button><div class="progress" hidden><i></i></div></div>
+      </div>
+      <label class="pick"><input type="radio" name="source" value="video"><span><b>Your own video</b>Plays like a live talk, with its caption file.</span></label>
+      <div id="files" class="files" hidden>
+        <label>Video file <input type="file" id="f-video" accept="video/*"></label>
+        <label>Caption file (.vtt or .srt) <input type="file" id="f-captions" accept=".vtt,.srt"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>How will it know you looked away?</legend>
+      <label class="pick"><input type="radio" name="sensor" value="camera" checked><span><b>Camera</b>Notices by itself. It asks before turning on.</span></label>
+      <label class="pick"><input type="radio" name="sensor" value="keyboard"><span><b>Space bar only</b>You press Space when you look away and when you are back. No camera.</span></label>
+      <label class="pick"><input type="radio" name="sensor" value="simulated"><span><b>Simulated face</b>For trying the app without a camera or a key. Not a real reading.</span></label>
+    </fieldset>
+    <p id="setup-error" class="error" role="alert"></p>
+    <div class="actions"><button class="primary" type="submit">Continue</button><button type="button" id="b-privacy">Privacy</button></div>
+  </form>
+</main>
+
+<main id="session" class="screen" hidden>
+  <header class="bar">
+    <span class="mark small">Meanwhile</span>
+    <span id="title" class="title"></span>
+    <span id="status" class="status" data-state="watching"><i aria-hidden="true"></i><span></span></span>
+    <button id="b-camera" type="button">Stop camera <kbd>Esc</kbd></button>
+    <button id="b-help" type="button">Help</button>
+    <button id="b-settings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    <button id="b-end" type="button">End</button>
+  </header>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <div class="panels">
+    <div class="side">
+      <section id="stage" class="panel stage" aria-label="Talk"></section>
+      <section id="sensor" class="panel sensor" aria-label="What the camera sees">
+        <canvas id="face" width="320" height="240" aria-hidden="true"></canvas>
+        <div class="readout">
+          <h2 id="sensor-title">What the camera sees</h2>
+          <p id="sensor-note">Only these points. No picture is kept.</p>
+          <dl>
+            <div><dt>Turned away</dt><dd><meter id="m-toward" min="0" max="1" low=".5" high=".5" optimum="0"></meter></dd></div>
+            <div><dt>Eyes open</dt><dd><meter id="m-open" min="0" max="1"></meter></dd></div>
+            <div><dt>Lips moving</dt><dd id="m-talk">No</dd></div>
+            <div><dt>Readings</dt><dd id="m-rate">0 a second</dd></div>
+            <div><dt>Position</dt><dd id="m-pos">Good</dd></div>
+          </dl>
+          <div id="sim" class="sim" hidden></div>
+        </div>
+      </section>
+    </div>
+    <section class="panel captions" aria-label="Captions">
+      <div class="cap-head">
+        <h2 id="cap-title">Captions</h2>
+        <span id="left" class="left" hidden></span>
+        <button id="b-away" type="button" class="primary" hidden>I'm looking away</button>
+        <button id="b-jump" type="button" hidden>Go to missed lines <kbd>J</kbd></button>
+        <button id="b-read" type="button" hidden>Skip to now <kbd>Enter</kbd></button>
+      </div>
+      <div id="coach" class="talk coach" role="status" hidden><div class="who"></div><div class="bubble"><p></p></div><button type="button" id="b-coach">Hide tips</button></div>
+      <div id="asked" class="asked" role="status" hidden><b></b><span></span></div>
+      <div id="scroll" class="scroll" tabindex="0" role="region" aria-label="Caption lines"><ol id="lines"></ol></div>
+      <div class="now"><b>Now</b><span id="now"></span></div>
+      <div id="check" class="check" hidden></div>
+    </section>
+  </div>
+  <aside id="settings" class="panel settings" aria-label="Settings" hidden></aside>
+</main>
+
+<main id="summary" class="screen" hidden></main>
+
+<dialog id="consent" aria-labelledby="consent-h">
+  <h2 id="consent-h">Before the camera turns on</h2>
+  <div class="cols">
+    <div><h3>What it does</h3><p>SmartSpectra runs on this computer and finds points on your face. Meanwhile uses them to tell whether you are looking at the screen. In a conversation, it also uses your lip movement to tell your words from theirs.</p></div>
+    <div><h3>What it never does</h3><p>It never saves or sends your picture, never saves sound, and never scores your attention. Nobody else gets a report.</p></div>
+    <div><h3>What leaves this computer</h3><p>Your picture and face points stay here. SmartSpectra's maker, Presage, receives your key, internet address, a scrambled device ID and usage counts.</p></div>
+  </div>
+  <p><b>Automatic AI analysis.</b> Presage's policy says that during camera sessions it may receive measurements such as heart and breathing rate, and that AI from a company called Anthropic turns them into "Insights". This cannot be switched off. Meanwhile does not ask for those measurements or show Insights.</p>
+  <p>Only use it for yourself. You can stop the camera at any time with <kbd>Esc</kbd>. When you close the session, everything is forgotten unless you save it.</p>
+  <div id="key-row" class="key-row" hidden>
+    <label for="key">SmartSpectra API key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <button type="button" id="b-getkey">Get a key</button>
+    <p>Kept in memory only, until you close the app.</p>
+  </div>
+  <label class="adult"><input type="checkbox" id="adult"> I am 18 or older. Presage does not allow younger users.</label>
+  <p id="consent-error" class="error" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="b-agree" class="primary">I agree, turn on the camera</button>
+    <button type="button" id="b-decline">Use the Space bar instead</button>
+  </div>
+</dialog>
+
+<dialog id="mic" aria-labelledby="mic-h">
+  <h2 id="mic-h">Before the microphone turns on</h2>
+  <div class="cols">
+    <div><h3>What it does</h3><p>It turns speech in the room into captions, using a speech model on this computer.</p></div>
+    <div><h3>What it never does</h3><p>It never saves the sound or sends it anywhere. The words are forgotten when you close the session, unless you save them.</p></div>
+    <div><h3>Other people</h3><p>It hears everyone nearby. Tell them you are using live captions, and ask before you save their words. Some places require their agreement.</p></div>
+  </div>
+  <div class="actions">
+    <button type="button" id="b-mic-yes" class="primary">People here know. Turn it on</button>
+    <button type="button" id="b-mic-no">Go back</button>
+  </div>
+</dialog>
+
+<dialog id="privacy" aria-labelledby="privacy-h">
+  <h2 id="privacy-h">Your privacy</h2>
+  <dl class="facts">
+    <div><dt>Camera picture</dt><dd>Read on this computer by SmartSpectra. Never saved or sent by Meanwhile.</dd></div>
+    <div><dt>Microphone sound</dt><dd>Turned into words on this computer. Never saved or sent.</dd></div>
+    <div><dt>Captions and look-aways</dt><dd>Kept in memory only. "Forget this session" or closing the app deletes them.</dd></div>
+    <div><dt>Files</dt><dd>Only if you press a save button. Caption files do not say when you looked away.</dd></div>
+    <div><dt>API key</dt><dd>Kept in memory, unless you put it in a file yourself.</dd></div>
+    <div><dt>What leaves this computer</dt><dd>With the camera on, Presage receives your key, internet address, a scrambled device ID and usage counts. Its policy says measurements such as heart rate may also go to it for AI analysis by Anthropic, which cannot be switched off. With "Space bar only", SmartSpectra never starts.</dd></div>
+    <div><dt>What Presage keeps</dt><dd>Its policy says usage records for up to 365 days. To ask for your data or its deletion, email support@presagetech.com.</dd></div>
+    <div><dt>Watching others</dt><dd>Not what this is for. There are no scores and no reports to anyone.</dd></div>
+  </dl>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-h">
+  <h2 id="help-h">How it works</h2>
+  <ol class="how">
+    <li><b>1. Read</b> Captions appear as someone speaks.</li>
+    <li><b>2. Look up</b> Look at the person, or your notes. The captions keep going. With no camera, press Space first.</li>
+    <li class="hot"><b>3. Look back</b> Missed lines are striped. Each gets a tick once you have had time to read it.</li>
+  </ol>
+  <h3>Keys</h3>
+  <dl class="keys">
+    <div><dt><kbd>Space</kbd></dt><dd>I looked away / I am back. Works with or without the camera.</dd></div>
+    <div><dt><kbd>J</kbd></dt><dd>Go to the lines you missed</dd></div>
+    <div><dt><kbd>Enter</kbd></dt><dd>Skip to now and mark everything as read</dd></div>
+    <div><dt><kbd>B</kbd></dt><dd>Bookmark the current line</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Stop the camera</dd></div>
+    <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
+  </dl>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
