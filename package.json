@@ -17,7 +17,6 @@
   "license": "MIT",
   "scripts": {
     "start": "node scripts/start.mjs",
-    "demo": "node scripts/start.mjs --demo",
     "test": "node --test test/*.test.mjs",
     "get-model": "node scripts/get-model.mjs"
   },

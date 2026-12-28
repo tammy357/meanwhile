@@ -31,31 +31,13 @@ class Timed {
 
 export class PracticeTalk {
   constructor(hooks, script) {
-    this.title = script.title; this.t0 = null; this.look = 'screen'; this.youTalking = false;
-    this.plan = script.plan || null;
-    this.lines = this.plan ? this.plan.lines : timeScript(script.paragraphs);
-    this.cues = this.plan ? this.plan.cues.map((c) => ({ ...c, played: false })) : [];
-    this.clips = new Map();
-    this.length = this.plan ? this.plan.length : this.lines.at(-1).end;
+    this.title = script.title; this.lines = timeScript(script.paragraphs); this.t0 = null;
+    this.length = this.lines.at(-1).end;
     this.timed = new Timed(this.lines, { ...hooks, add: (i, x, s, you) => hooks.add(i, x, this.t0 + s, you), change: (i, x, e) => hooks.change(i, x, e === null ? null : this.t0 + e), clock: () => (this.t0 === null ? null : performance.now() - this.t0) });
   }
-  async start() {
-    this.t0 = performance.now();
-    for (const c of this.cues) if (c.file && !this.clips.has(c.file)) this.clips.set(c.file, new Audio(`audio/${c.file}`));
-  }
-  tick() {
-    this.timed.tick();
-    if (this.t0 === null) return;
-    const t = performance.now() - this.t0;
-    for (const c of this.cues) {
-      if (!c.played && t >= c.at) {
-        c.played = true; this.look = c.look; this.youTalking = !!c.you;
-        if (c.file) this.clips.get(c.file)?.play().catch(() => {});
-      }
-      if (c.played && c.you && t >= c.at + c.duration) this.youTalking = false;
-    }
-  }
-  stop() { for (const a of this.clips.values()) { a.pause(); a.src = ''; } this.clips.clear(); }
+  async start() { this.t0 = performance.now(); }
+  tick() { this.timed.tick(); }
+  stop() {}
 }
 
 export class CaptionedVideo {

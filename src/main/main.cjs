@@ -19,8 +19,6 @@ function readApiKey() {
 // Chromium would otherwise fetch updates and a spelling dictionary from Google.
 app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-background-networking');
-app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-const demoMode = process.argv.includes('--demo');
 
 let win = null, asr = null;
 const stopAsr = () => { if (asr) { asr.kill(); asr = null; } };
@@ -28,7 +26,7 @@ const stopAsr = () => { if (asr) { asr.kill(); asr = null; } };
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 840, minWidth: 820, minHeight: 600, backgroundColor: '#E6EAF0', title: 'Meanwhile',
-    webPreferences: { preload: path.join(root, 'dist', 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false, additionalArguments: demoMode ? ['--meanwhile-demo'] : [] },
+    webPreferences: { preload: path.join(root, 'dist', 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false },
   });
   win.setMenuBarVisibility(false);
   bindSmartSpectraIpc(win);
@@ -87,4 +85,3 @@ ipcMain.handle('asr-start', (_e, lang) => new Promise((resolve) => {
 }));
 ipcMain.on('asr-audio', (_e, { id, samples }) => { if (asr) asr.postMessage({ kind: 'audio', id, samples }); });
 ipcMain.handle('asr-stop', () => { stopAsr(); });
-ipcMain.on('demo-mark', (_e, name) => { if (demoMode) console.log(`MARK ${name}`); });

@@ -15,6 +15,4 @@ contextBridge.exposeInMainWorld('desktop', {
   sendAudio: (id, samples) => ipcRenderer.send('asr-audio', { id, samples }),
   zoom: (f) => webFrame.setZoomFactor(Math.min(2, Math.max(1, Number(f) || 1))),
   onSpeech: (fn) => { onAsr = fn; },
-  demo: process.argv.includes('--meanwhile-demo'),
-  mark: (name) => ipcRenderer.send('demo-mark', String(name)),
 });
